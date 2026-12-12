@@ -1,0 +1,12 @@
+{
+  "name": "mergen-gate",
+  "version": "0.1.0",
+  "description": "An approval wall for AI agents: put it in front of any MCP server and every risky tool call waits for your Approve. Kill switch and receipts included.",
+  "bin": { "mergen-gate": "bin/mergen-gate.js" },
+  "main": "src/proxy.js",
+  "files": ["bin", "src", "demo", "README.md", "LICENSE"],
+  "scripts": { "test": "node --test \"test/*.test.js\"", "demo": "node bin/mergen-gate.js demo" },
+  "engines": { "node": ">=18" },
+  "keywords": ["mcp", "ai-agent", "claude-code", "codex", "approval", "human-in-the-loop", "safety", "firewall", "guardrails"],
+  "license": "MIT"
+}
