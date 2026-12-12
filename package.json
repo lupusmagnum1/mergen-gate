@@ -18,7 +18,7 @@
     "SECURITY.md"
   ],
   "scripts": {
-    "test": "node --test \"test/*.test.js\"",
+    "test": "node scripts/test.js",
     "demo": "node bin/mergen-gate.js demo",
     "bench": "node bench/run.js"
   },
