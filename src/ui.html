@@ -26,11 +26,18 @@ pre{margin:8px 0 10px;padding:10px;background:#06080c;border-radius:8px;font:13p
 .empty{color:var(--mu);border:1px dashed var(--ln);border-radius:12px;padding:22px;text-align:center}
 .rec{display:flex;gap:10px;align-items:center;border-bottom:1px solid var(--ln);padding:8px 2px;font-size:14px}
 .rec .when{color:var(--fa);font:12px ui-monospace,Consolas,monospace;width:64px}.rec .name{flex:1;font-family:ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
-.s-approved{color:var(--gr)}.s-auto,.s-auto-remembered{color:var(--mu)}.s-rejected,.s-killed,.s-timeout,.s-cancelled{color:var(--rd)}
+.s-approved{color:var(--gr)}.s-auto,.s-auto-remembered{color:var(--mu)}.s-rejected,.s-killed,.s-timeout,.s-cancelled,.s-denied-headless,.s-blocked-loop,.s-blocked-budget{color:var(--rd)}.s-auto-relaxed{color:var(--mu)}
+.diff{margin:8px 0 10px;padding:8px 10px;background:#06080c;border-radius:8px;font:12.5px/1.45 ui-monospace,Consolas,monospace;max-height:260px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+.diff .a{color:var(--gr);background:#0b2a20}.diff .d{color:var(--rd);background:#2a0d14}.diff .g{color:var(--fa)}
+.who{color:var(--mu);font-size:12px;margin:2px 0}
+.alert{background:#1d1608;border:1px solid var(--am);border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:14px}
+.alert .row{margin-top:6px}.alert button{padding:4px 10px;font-size:13px}
+select{font:inherit;background:#121722;color:var(--tx);border:1px solid var(--ln);border-radius:8px;padding:6px}
+.pill{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mu);border:1px solid var(--ln);border-radius:99px;padding:2px 8px}
 .banner{background:var(--rd);color:#fff;border-radius:10px;padding:10px 14px;margin-bottom:12px;font-weight:700;display:none}
 </style></head>
 <body><div class="wrap">
-<header><h1><b>Mergen</b> Gate</h1><button class="kill" id="kill" aria-pressed="false">KILL SWITCH</button></header>
+<header><h1><b>Mergen</b> Gate <span class="pill" id="prof"></span></h1><button class="kill" id="kill" aria-pressed="false">KILL SWITCH</button></header>
 <div class="cmd" id="cmd"></div>
 <div class="banner" id="banner">Kill switch is ON. Every request from the agent is refused until you turn it off.</div>
 <div class="stats">
@@ -39,6 +46,7 @@ pre{margin:8px 0 10px;padding:10px;background:#06080c;border-radius:8px;font:13p
   <div class="stat"><b id="n-no">0</b><span>blocked</span></div>
   <div class="stat"><b id="n-auto">0</b><span>read-only, auto-allowed</span></div>
 </div>
+<div id="alerts"></div>
 <h2>Waiting for you</h2><div id="pending"></div>
 <h2>Receipt <button id="copy" style="float:right;padding:3px 10px;font-size:12px">Copy summary</button></h2><div id="receipts"></div>
 </div>
@@ -52,21 +60,35 @@ function card(r) {
   const c = el('div', 'card' + (r.critical ? ' crit' : ''));
   const t = el('div', 't', r.title); t.appendChild(el('span', 'badge', r.critical ? 'critical' : r.level)); c.appendChild(t);
   c.appendChild(el('div', 'tool', r.tool));
+  if (r.client || r.server) c.appendChild(el('div', 'who', [r.client && ('from ' + r.client), r.server && ('via ' + r.server)].filter(Boolean).join(' ')));
   for (const f of r.flags) c.appendChild(el('div', 'flag', '⚠ ' + f));
-  c.appendChild(el('pre', null, JSON.stringify(r.args, null, 2)));
+  if (r.diff) {
+    const d = el('div', 'diff');
+    for (const line of r.diff.split('\n')) { const k = line[0]; d.appendChild(el('div', k === '+' ? 'a' : k === '-' ? 'd' : 'g', line)); }
+    c.appendChild(d);
+  } else c.appendChild(el('pre', null, JSON.stringify(r.args, null, 2)));
   const row = el('div', 'row');
   const ok = el('button', 'ok', 'Approve'), no = el('button', 'no', 'Reject');
-  const lab = el('label'); const cb = el('input'); cb.type = 'checkbox'; cb.disabled = r.critical;
-  lab.append(cb, r.critical ? ' never remembered for critical calls' : ' always allow this tool (this session)');
-  ok.onclick = () => post('/api/decide', { id: r.id, decision: 'approve', remember: cb.checked });
+  const sel = el('select'); sel.setAttribute('aria-label', 'remember this approval');
+  for (const [v, t] of [['', 'just this once'], ['30m', 'allow this tool for 30 min'], ['dir30m', 'allow in this folder for 30 min'], ['session', 'allow this tool for the session']]) { const o = el('option', null, t); o.value = v; sel.appendChild(o); }
+  if (r.critical) { sel.disabled = true; sel.title = 'critical calls are never remembered'; }
+  ok.onclick = () => post('/api/decide', { id: r.id, decision: 'approve', remember: sel.value || undefined });
   no.onclick = () => post('/api/decide', { id: r.id, decision: 'reject' });
-  row.append(ok, no, lab); c.appendChild(row); return c;
+  row.append(ok, no, sel); c.appendChild(row); return c;
 }
 function render(s) {
   last = s;
   $('cmd').textContent = 'wrapping: ' + s.command;
   $('kill').classList.toggle('on', s.killed); $('kill').setAttribute('aria-pressed', s.killed); $('banner').style.display = s.killed ? 'block' : 'none';
   $('n-ask').textContent = s.counts.asked; $('n-ok').textContent = s.counts.approved; $('n-no').textContent = s.counts.rejected; $('n-auto').textContent = s.counts.auto;
+  $('prof').textContent = s.headless ? 'headless' : s.profile;
+  const al = $('alerts'); al.replaceChildren();
+  for (const a of s.alerts || []) {
+    const b = el('div', 'alert'); b.appendChild(el('div', null, '⚠ ' + a.text));
+    const r = el('div', 'row');
+    if (a.type === 'tool-changed' || a.type === 'tool-added') { const acc = el('button', null, 'I trust this change'); acc.onclick = () => post('/api/alert', { id: a.id, action: 'accept' }); r.appendChild(acc); }
+    const dis = el('button', null, 'Dismiss'); dis.onclick = () => post('/api/alert', { id: a.id }); r.appendChild(dis); b.appendChild(r); al.appendChild(b);
+  }
   const p = $('pending'); p.replaceChildren();
   if (!s.pending.length) p.appendChild(el('div', 'empty', 'Nothing waiting. When the agent asks for something risky, it shows up here.'));
   for (const r of s.pending) p.appendChild(card(r));
