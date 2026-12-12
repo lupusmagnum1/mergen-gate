@@ -10,7 +10,7 @@ Put it in front of any MCP server (and Claude Code's own tools). Every risky cal
 [![Dependencies: 0](https://img.shields.io/badge/dependencies-0-brightgreen)](package.json)
 [![Windows · macOS · Linux](https://img.shields.io/badge/Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-supported-lightgrey)](#)
 
-<img src="docs/approval.png" alt="Mergen Gate asking for approval before an agent runs rm -rf ~/Downloads/*" width="720">
+<img src="https://raw.githubusercontent.com/lupusmagnum1/mergen-gate/main/docs/demo.gif" alt="Mergen Gate: a write shows its diff, a risky email and rm -rf get rejected, kill switch and receipts" width="720">
 
 </div>
 
@@ -91,7 +91,7 @@ Streamable HTTP including SSE responses. Bearer tokens and other headers pass th
 | **Profiles** | `--profile paranoid` (ask for everything), `balanced` (default), `relaxed` (also auto-allow writes inside the project folder) |
 | **Headless / CI** | `--headless`: reads pass, everything else is denied, nobody is waited for |
 | **Reports** | `mergen-gate report --since 24h`, `--html report.html`, `--json`. `--webhook <url>` POSTs every receipt |
-| **Notifications / phone** | `--notify` for a desktop notification; `--lan` also serves the page on your private network (token required, plain HTTP: trusted networks only) |
+| **Notifications / phone** | `--notify` for a desktop notification; `--lan` also serves the page on your private network and prints a **QR code** to open it on your phone (token required, plain HTTP: trusted networks only) |
 | **Kill switch + receipts** | one click refuses everything; every call logged with secrets replaced by `[hidden]` |
 
 ### Options
@@ -126,7 +126,7 @@ Mergen Gate is a transparent proxy. The agent thinks it is talking to the real s
 - The legacy two-endpoint SSE transport is not supported (Streamable HTTP is). JSON-RPC batches that contain tool calls are allowed or blocked as a whole.
 - `--lan` serves plain HTTP with a secret token. Use it on a network you trust.
 - Desktop notifications and the hook rely on the OS and on Claude Code's hook protocol; if the shared page cannot be reached, the hook falls back to Claude Code's own prompt, and wrapped MCP calls are rejected (fail closed).
-- Not built: QR codes for phone pairing, OpenTelemetry export.
+- Not built: OpenTelemetry export (use `--webhook` or the JSONL receipts), a hosted/cloud version.
 - Early version (0.2). Feedback and bug reports are very welcome.
 
 ## Part of Mergen OS

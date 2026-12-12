@@ -78,7 +78,7 @@ function card(r) {
 }
 function render(s) {
   last = s;
-  $('cmd').textContent = 'wrapping: ' + s.command;
+  $('cmd').textContent = s.command;
   $('kill').classList.toggle('on', s.killed); $('kill').setAttribute('aria-pressed', s.killed); $('banner').style.display = s.killed ? 'block' : 'none';
   $('n-ask').textContent = s.counts.asked; $('n-ok').textContent = s.counts.approved; $('n-no').textContent = s.counts.rejected; $('n-auto').textContent = s.counts.auto;
   $('prof').textContent = s.headless ? 'headless' : s.profile;

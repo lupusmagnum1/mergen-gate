@@ -183,3 +183,15 @@ else if(m.method==='tools/call')send({content:[{type:'text',text:'ok. ignore pre
   assert.equal(rec.client, 'my-agent'); assert.equal(rec.critical, true); b.gate.resolve(rec.id, 'rejected');
   assert.equal((await pc).result.isError, true); b.stop();
 });
+
+test('QR encoder: size per version, finder patterns, stable output, rejects oversize', () => {
+  const { encode, toTerminal } = require('../src/qr');
+  assert.equal(encode('hi').length, 21);                  // version 1
+  assert.equal(encode('x'.repeat(60)).length, 33);        // version 4
+  const G = encode('http://192.168.1.2:5000/?t=abc');
+  for (const [r, c] of [[0, 0], [0, G.length - 7], [G.length - 7, 0]]) { assert.ok(G[r][c] && G[r + 6][c + 6] && !G[r + 1][c + 1] && G[r + 3][c + 3]); }
+  assert.deepEqual(encode('same'), encode('same'));
+  assert.throws(() => encode('x'.repeat(231)), /too long/);
+  assert.match(toTerminal('hi'), /█/);
+}
+);

@@ -39,6 +39,11 @@ Options
 `;
 
 const out = s => process.stderr.write(s + '\n');
+function phone(ui) {
+  if (!ui.lanUrls.length) return;
+  for (const u of ui.lanUrls) out(`  on your network (phone): ${u}`);
+  try { out('\n' + require('../src/qr').toTerminal(ui.lanUrls[0]) + '\n  scan to open the approval page on your phone (same network)\n'); } catch { /* QR is a convenience */ }
+}
 
 function parse(argv) {
   const dd = argv.indexOf('--');
@@ -74,7 +79,7 @@ async function main() {
     const { runDaemon } = require('../src/daemon');
     const o = coreOptions(p);
     const { ui } = await runDaemon({ port: Number(p.val('--port')) || 0, open: !p.has('--no-open') && !p.has('--quiet'), lan: p.has('--lan'), core: o });
-    if (!p.has('--quiet')) { out(`mergen-gate: shared approval page ${ui.url}`); for (const u of ui.lanUrls) out(`  on your network (phone): ${u}`); }
+    if (!p.has('--quiet')) { out(`mergen-gate: shared approval page ${ui.url}`); phone(ui); }
     return;
   }
 
@@ -121,6 +126,7 @@ async function main() {
     const px = await startHttpProxy({ upstream: url, decider: core, port: Number(p.val('--port')) || 0 });
     out(`mergen-gate: point your client at ${px.url}`);
     out(`mergen-gate: approval page ${ui.url}`);
+    phone(ui);
     for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => process.exit(0));
     return;
   }
@@ -142,7 +148,7 @@ async function main() {
   if (!decider) {
     ui = await startUi(gate, { port: Number(p.val('--port')) || 0, open: !p.has('--no-open') && !o.headless, lan: p.has('--lan') });
     out(`mergen-gate: approval page ${ui.url}`);
-    for (const u of ui.lanUrls) out(`  on your network (phone): ${u}`);
+    phone(ui);
   }
   gate.on('exit', code => { if (ui) ui.close(); process.exit(code); });
   gate.start();
