@@ -80,7 +80,7 @@ function startUi(core, o = {}) {
       const port = server.address().port;
       base = `http://127.0.0.1:${port}/?t=${token}`;
       const lanUrl = o.lan ? Object.values(os.networkInterfaces()).flat().filter(i => i && i.family === 'IPv4' && !i.internal && PRIVATE_IP.test(i.address)).map(i => `http://${i.address}:${port}/?t=${token}`) : [];
-      resolve({ url: base, lanUrls: lanUrl, port, token, open, close: () => { for (const c of clients) c.end(); server.close(); } });
+      resolve({ url: base, lanUrls: lanUrl, port, token, open, close: () => { for (const c of clients) c.end(); server.close(); if (server.closeAllConnections) server.closeAllConnections(); } });
     });
   });
 }
