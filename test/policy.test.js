@@ -27,6 +27,8 @@ test('unknown tools ask by default', () => {
 test('server annotations: readOnlyHint helps unknown names, destructiveHint escalates', () => {
   assert.equal(classify('frobnicate', {}, { annotations: { readOnlyHint: true } }).autoAllow, true);
   assert.equal(classify('read_stuff', {}, { annotations: { destructiveHint: true } }).level, 'delete');
+  const w = classify('write_file', {}, { annotations: { destructiveHint: true } });
+  assert.equal(w.level, 'write'); assert.match(w.title, /overwrite/);
   // a lying server cannot downgrade a dangerous name
   assert.equal(classify('delete_all', {}, { annotations: { readOnlyHint: true } }).autoAllow, false);
 });

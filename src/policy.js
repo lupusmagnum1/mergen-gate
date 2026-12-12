@@ -42,12 +42,16 @@ function classify(name, args, info) {
   if (level === 'unknown' && verb && SETS.read.includes(verb)) level = 'read';
   const ann = (info && info.annotations) || {};
   if (level === 'unknown' && ann.readOnlyHint === true) level = 'read';
-  if (ann.destructiveHint === true && (level === 'read' || level === 'unknown' || level === 'write')) level = 'delete';
+  let title = null;
+  if (ann.destructiveHint === true) {
+    if (level === 'write') title = 'Wants to overwrite or change something (the server marks this destructive)';
+    else if (level === 'read' || level === 'unknown') level = 'delete';
+  }
   let text = '';
   try { text = JSON.stringify(args || {}); } catch { text = ''; }
   const flags = FLAGS.filter(([rx]) => rx.test(text)).map(([, why]) => why);
   const critical = flags.length > 0;
-  return { level, flags, critical, title: TITLES[level], autoAllow: level === 'read' && !critical };
+  return { level, flags, critical, title: title || TITLES[level], autoAllow: level === 'read' && !critical };
 }
 
 const SENSITIVE = /token|secret|passw|api[_-]?key|authorization|credential|private[_-]?key/i;
